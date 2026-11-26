@@ -1,0 +1,761 @@
+/* All styling for the Animator app. The .gleam files only attach class names. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+
+/* ── Layout: two columns ─────────────────────────────────────────────────── */
+
+.app {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  --editor-width: 42%;
+  background: #1a1a2e;
+  color: #d4c5a0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+}
+@media (max-width: 619px) {
+  .app { --editor-width: 260px; }
+}
+button, input, select { font: inherit; }
+
+/* Left column: the code editor. */
+.code-col {
+  width: var(--editor-width);
+  flex: 0 0 var(--editor-width);
+  min-width: 260px;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #3a3a5e;
+  background: #0f0f1e;
+  padding-bottom: 0;
+  overflow: hidden;
+  transition:
+    width 280ms ease,
+    flex-basis 280ms ease,
+    min-width 280ms ease,
+    max-width 280ms ease,
+    padding-bottom 280ms ease,
+    opacity 180ms ease;
+}
+
+/* Keep the editor mounted while its column eases out of view. */
+.app.code-hidden .code-col {
+  width: 0;
+  flex-basis: 0;
+  min-width: 0;
+  max-width: 0;
+  padding: 0;
+  border-right-width: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.resize-handle {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 6px;
+  cursor: col-resize;
+  touch-action: none;
+  background: #22223c;
+  transition: flex-basis 280ms ease, opacity 180ms ease;
+}
+.resize-handle::after {
+  position: absolute;
+  inset: 0 2px;
+  content: "";
+  background: #3a3a5e;
+}
+.resize-handle:hover::after,
+.resize-handle:active::after { background: #8a8aca; }
+.app.resizing .code-col,
+.app.resizing .resize-handle { transition: none; }
+.app.code-hidden .resize-handle {
+  flex-basis: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A small emoji button (the code pane's collapse toggle, and the playback
+   controls once they exist). */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #2a2a4a;
+  color: #d4c5a0;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 5px 8px;
+}
+.icon-btn:hover { background: #3a3a5e; }
+
+/* ── Code panel (left column) ───────────────────────────────────────────── */
+
+.code-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tabs-bar {
+  display: flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  min-height: 27px;
+  border-bottom: 1px solid #3a3a5e;
+  background: #101024;
+}
+.tabs {
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 27px;
+  overflow-x: auto;
+}
+.tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 180px;
+  border-right: 1px solid #3a3a5e;
+  background: #17172d;
+}
+.tab.active { background: #242442; }
+.tab-name, .tab-close {
+  border: 0;
+  background: transparent;
+  color: #b8a888;
+  cursor: pointer;
+  font: inherit;
+}
+.tab-name {
+  overflow: hidden;
+  padding: 5px 8px 5px 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab.active .tab-name { color: #e8d8b0; }
+.tab-close {
+  display: flex;
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
+  margin-top: 3px;
+  place-items: center;
+  justify-content: center;
+  padding-bottom: 2px;
+  border-radius: 2px;
+  font-size: 18px;
+  transform: translateY(-1px);
+}
+.tab-close:hover { color: #fff; background: #8a3345; }
+.close-editor {
+  flex: 0 0 84px;
+  width: 84px;
+  height: 27px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: #b8a888;
+  cursor: pointer;
+  font-size: 12px;
+}
+.close-editor:hover { color: #fff; background: #2a2a4a; }
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  background: #1a1a3e;
+  border-bottom: 1px solid #3a3a5e;
+}
+.drawing-select, ::picker(select) {
+  appearance: base-select;
+}
+.drawing-select {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 4px 8px;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  background: #2a2a4a;
+  color: #e8d8b0;
+}
+::picker(select) {
+  background: #2a2a4a;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  padding: 4px;
+}
+option {
+  background: #2a2a4a;
+  color: #e8d8b0;
+  padding: 4px 8px;
+  border-radius: 2px;
+}
+option:hover,
+option:focus-visible {
+  background: #3a3a6a;
+}
+option:checked {
+  background: #4a4a8a;
+  color: white;
+}
+option::checkmark {
+  display: none;
+}
+.drawing-select option[value="__animator_restore_default__"]:hover {
+  color: #ff9898;
+  background-color: #722636;
+}
+.code-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+.code-actions .icon-btn {
+  width: 38px;
+  height: 32px;
+  padding: 0;
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Apple Symbols", sans-serif;
+  font-size: 24px;
+}
+.code-actions .fa-image-icon svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+
+/* Wrapper holding the editor. */
+.code-editor-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+}
+/* CodeMirror mount node: grows to fill the panel. */
+.code-editor {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: #0d0d1a;
+}
+.code-editor .cm-editor { width: 100%; height: 100%; }
+.drawing-canvas {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #0d0d1a;
+  cursor: crosshair;
+  touch-action: none;
+}
+.drawing-canvas.eraser-mode { cursor: cell; }
+.drawing-hint {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(232, 216, 176, 0.72);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  user-select: none;
+}
+.drawing-hint[hidden] { display: none; }
+.drawing-actions {
+  position: absolute;
+  z-index: 4;
+  right: 16px;
+  bottom: 16px;
+}
+.drawing-tool-buttons {
+  display: flex;
+  gap: 8px;
+}
+.drawing-tool-button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 4px;
+  color: #e8d8b0;
+  background: #22223c;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+}
+.drawing-tool-button:hover { background: #333356; }
+.drawing-tool-button.selected {
+  color: #1a1a2e;
+  background: #e8d8b0;
+  border-color: #e8d8b0;
+}
+.drawing-tool-button.selected:hover { background: #f2e7cb; }
+.drawing-tool-button svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.eraser-tool-wrap {
+  position: relative;
+  width: 40px;
+  height: 40px;
+}
+.eraser-hover-bridge {
+  position: absolute;
+  z-index: 9;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  height: 12px;
+}
+.eraser-size-popover {
+  position: absolute;
+  z-index: 10;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  display: none;
+  width: 52px;
+  padding: 8px 5px;
+  transform: translateX(-50%);
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #4a4a8a;
+  border-radius: 5px;
+  background: #1a1a2e;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+.eraser-tool-wrap:hover .eraser-size-popover,
+.eraser-tool-wrap:focus-within .eraser-size-popover { display: flex; }
+.eraser-size-label,
+.eraser-size-value {
+  color: #b8a888;
+  font-size: 10px;
+  line-height: 1;
+}
+.eraser-size-slider {
+  width: 18px;
+  height: 104px;
+  accent-color: #e8d8b0;
+  cursor: ns-resize;
+  direction: rtl;
+  writing-mode: vertical-lr;
+}
+.drawing-mode .tabs-bar,
+.drawing-mode .code-header,
+.drawing-mode .reference {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Collapsible reference of the built-ins available to draw functions. */
+.reference {
+  margin: 8px 14px 0;
+  border: 1px solid #3a3a5e;
+  border-radius: 4px;
+  background: #0d0d1a;
+  overflow: hidden;
+}
+.reference-summary {
+  display: block;
+  width: 100%;
+  padding: 6px 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  color: #b8a888;
+  font-size: 12px;
+  user-select: none;
+}
+.reference-summary:hover { color: #e8d8b0; }
+.reference-summary::before {
+  display: inline-block;
+  margin-right: 6px;
+  content: "▸";
+  transition: transform 240ms ease;
+}
+.reference.open .reference-summary::before { transform: rotate(90deg); }
+.reference-body {
+  max-height: 0;
+  padding: 0 12px;
+  border-top: 1px solid #3a3a5e;
+  overflow: hidden;
+  border-top-color: transparent;
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+  transition:
+    max-height 240ms ease,
+    padding 240ms ease,
+    opacity 180ms ease,
+    transform 240ms ease,
+    border-color 180ms ease;
+}
+.reference-body.open {
+  max-height: 600px;
+  padding: 4px 12px 10px;
+  border-top-color: #3a3a5e;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.reference-group { margin-top: 8px; }
+.reference-group-title {
+  color: #8a8aca;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.reference-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 1px 0;
+}
+.reference-sig {
+  color: #89ddff;
+  font-family: monospace;
+  font-size: 12px;
+  white-space: pre;
+}
+.reference-desc { color: #6a7a8a; font-size: 11px; }
+
+.cm-scroller {
+  scrollbar-color: #9a72e8 #211a35;
+  scrollbar-width: thin;
+}
+.cm-scroller::-webkit-scrollbar { width: 10px; height: 10px; }
+.cm-scroller::-webkit-scrollbar-track { background: #211a35; }
+.cm-scroller::-webkit-scrollbar-thumb {
+  border: 2px solid #211a35;
+  border-radius: 8px;
+  background: #8b62d3;
+}
+.cm-scroller::-webkit-scrollbar-thumb:hover { background: #ad89f2; }
+
+/* ── Animation area (right column) ──────────────────────────────────────── */
+
+.canvas-area {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  background: #0a0a14;
+}
+
+.animation-controls-shell {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  width: 40px;
+  height: 34px;
+}
+.animation-controls-toggle {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 34px;
+  padding: 0;
+  border-radius: 7px;
+  font-size: 20px;
+  box-shadow: 0 6px 20px #0008;
+}
+.controls-panel {
+  position: absolute;
+  right: -12px;
+  bottom: -12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 66px;
+  height: 66px;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  transition:
+    width 280ms ease,
+    height 280ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+.controls-panel.open {
+  width: min(320px, calc(100vw - var(--editor-width) - 40px));
+  height: auto;
+  padding: 12px;
+  border-color: #4a4a8a;
+  background: #17172df5;
+  box-shadow: 0 8px 24px #0008;
+}
+.app.code-hidden .controls-panel.open {
+  width: min(320px, calc(100vw - 40px));
+}
+.controls-content {
+  width: 100%;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(10px);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    max-height 280ms ease,
+    opacity 200ms ease,
+    transform 280ms ease,
+    visibility 0s linear 280ms;
+}
+.controls-content.open {
+  max-height: 220px;
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    max-height 280ms ease,
+    opacity 200ms ease,
+    transform 280ms ease,
+    visibility 0s;
+}
+.controls-content.closed {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    max-height 280ms ease,
+    opacity 60ms ease,
+    transform 100ms ease,
+    visibility 0s linear 280ms;
+}
+.playback-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+}
+.playback-buttons .icon-btn {
+  min-width: 36px;
+  min-height: 34px;
+}
+.playback-buttons { padding-right: 48px; }
+.loop-button.active {
+  color: #1a1a2e;
+  border-color: #f0dfb8;
+  background: #e8d8b0;
+}
+.slider-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 0;
+}
+.slider-control {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 6px;
+  color: #b8a888;
+}
+.slider-control input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  accent-color: #8a8aca;
+}
+.numeric-value {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #d4c5a0;
+}
+.slider-number {
+  width: 48px;
+  padding: 3px 4px;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  background: #0d0d1a;
+  color: #d4c5a0;
+  font-family: monospace;
+  text-align: right;
+  appearance: textfield;
+}
+.slider-number::-webkit-inner-spin-button,
+.slider-number::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.canvas-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+
+/* Parse and evaluation errors float over the center of the animation. */
+.output {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  max-width: min(60%, 640px);
+  max-height: 30%;
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid #6a3a4a;
+  border-radius: 4px;
+  background: #251521e8;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #ffc0c0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.generation-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #080812a8;
+  backdrop-filter: blur(2px);
+}
+.generation-dialog {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 22px;
+  border: 1px solid #6a6aaa;
+  border-radius: 8px;
+  background: #17172d;
+  color: #e8d8b0;
+  box-shadow: 0 12px 36px #000a;
+}
+.generation-spinner {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border: 3px solid #4a4a8a;
+  border-top-color: #e8d8b0;
+  border-radius: 50%;
+  animation: generation-spin 700ms linear infinite;
+}
+@keyframes generation-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .generation-spinner { animation-duration: 2s; }
+}
+.replacement-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(420px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid #6a6aaa;
+  border-radius: 8px;
+  background: #17172d;
+  color: #d4c5a0;
+  box-shadow: 0 12px 36px #000a;
+}
+.replacement-dialog h2 {
+  color: #e8d8b0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.replacement-dialog p {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.replacement-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.replacement-confirm {
+  border-color: #8a8aca;
+  background: #3a3a5e;
+}
+.replacement-confirm:hover { background: #4a4a7a; }
+
+/* Button that reveals the code column again when it is hidden. */
+.reveal-code {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  width: 95px;
+  height: 27px;
+  min-height: 0;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: normal;
+  white-space: nowrap;
+}
+
+.tab {
+  transform-origin: left center;
+  animation: tab-enter 180ms ease-out both;
+}
+.tab.closing {
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: tab-exit 180ms ease-in forwards;
+}
+@keyframes tab-enter {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes tab-exit {
+  to { max-width: 0; opacity: 0; transform: translateX(-14px); }
+}
+
+/* A centred square that fits the (possibly non-square) animation area. Give your
+   <canvas> this class, so that drawings aren't stretched. */
+.canvas {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+}
+
+@media (max-width: 820px) {
+  .code-col { min-width: 240px; }
+  .app.code-hidden .code-col { min-width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+}
+
